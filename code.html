@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <base target="_self">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SplitEase — Group Expense Splitter</title>
+    <meta name="description" content="SplitEase helps college crews split group expenses, trip costs, and shared bills with smart debt simplification.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #818cf8;
+            --primary-dark: #3730a3;
+            --accent: #f59e0b;
+            --bg-warm: #f8fafc;
+            --card-shadow: 0 8px 30px rgba(0,0,0,0.06);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+        * { font-family: 'Inter', system-ui, sans-serif; }
+        body { background: var(--bg-warm); min-height: 100vh; }
+        .gradient-header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #a855f7 100%);
+        }
+        .glass-card {
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.5);
+            box-shadow: var(--card-shadow);
+            border-radius: var(--radius);
+        }
+        .card {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--card-shadow);
+            border: 1px solid rgba(0,0,0,0.04);
+        }
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            background: #f1f5f9;
+            color: #1e293b;
+            transition: all 0.2s;
+        }
+        .chip.active { background: #eef2ff; color: #4f46e5; }
+        .chip i { font-size: 0.75rem; }
+        .chip-remove { cursor: pointer; opacity: 0.5; }
+        .chip-remove:hover { opacity: 1; color: #ef4444; }
+        .balance-pos { color: #059669; }
+        .balance-neg { color: #dc2626; }
+        .split-input { 
+            transition: all 0.15s;
+            border: 1px solid #e2e8f0;
+            border-radius: var(--radius-sm);
+            padding: 6px 10px;
+            width: 100%;
+            font-size: 0.875rem;
+        }
+        .split-input:focus { 
+            outline: none; 
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+        }
+        .split-input.error { border-color: #ef4444; background: #fef2f2; }
+        .fade-in { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .slide-up { animation: slideUp 0.25s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .pulse-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 1.5s ease infinite;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .toggle-btn {
+            padding: 6px 18px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            border: 1px solid #e2e8f0;
+            background: white;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .toggle-btn:hover { border-color: var(--primary-light); color: var(--primary); }
+        .toggle-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .summary-card {
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            font-family: 'Inter', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+        .badge-equal { background: #dbeafe; color: #1d4ed8; }
+        .badge-percent { background: #fef3c7; color: #b45309; }
+        .badge-exact { background: #ede9fe; color: #7c3aed; }
+        .scroll-fade {
+            max-height: 340px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+        .scroll-fade::-webkit-scrollbar { width: 4px; }
+        .scroll-fade::-webkit-scrollbar-track { background: transparent; }
+        .scroll-fade::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .toast.show { opacity: 1; pointer-events: auto; }
+    </style>
+</head>
+<body>
+
+    <!-- ===== HEADER ===== -->
+    <header class="gradient-header text-white px-4 py-5 md:py-7">
+        <div class="max-w-5xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-xl font-bold shadow-sm">
+                    ✦
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-extrabold tracking-tight">SplitEase</h1>
+                    <p class="text-xs md:text-sm text-white/80 font-medium">Group expenses, settled simply.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs md:text-sm text-white/70">
+                <i class="fas fa-users"></i>
+                <span id="participant-count-header">0</span>
+                <span class="hidden sm:inline">·</span>
+                <span class="hidden sm:inline"><i class="fas fa-receipt mr-1"></i><span id="expense-count-header">0</span></span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-6 md:py-8 space-y-6">
+
+        <!-- ===== PEOPLE + ADD EXPENSE GRID ===== -->
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+            <!-- LEFT: People -->
+            <div class="lg:col-span-2 space-y-4">
+                <!-- People Card -->
+                <section class="card p-5" aria-label="Manage participants">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-users text-indigo-500 text-sm"></i> People
+                        </h2>
+                        <span id="people-count" class="text-xs font-medium text-slate-400 bg-slate-100 px-2.5 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div class="flex gap-2 mb-4">
+                        <input id="new-person-input" type="text" placeholder="Add a name…" 
+                               class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400 transition" 
+                               maxlength="24" aria-label="New participant name">
+                        <button id="add-person-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-4 py-2 text-sm font-medium transition active:scale-95 flex items-center gap-1.5">
+                            <i class="fas fa-plus text-xs"></i> Add
+                        </button>
+                    </div>
+                    <div id="people-list" class="flex flex-wrap gap-2 min-h-[40px]">
+                        <!-- rendered from JS -->
+                    </div>
+                    <p id="people-hint" class="text-xs text-slate-400 mt-3 hidden">Add at least 2 people to start splitting ✌️</p>
+                </section>
+
+                <!-- Quick tip -->
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 text-sm text-indigo-800 flex items-start gap-3">
+                    <i class="fas fa-lightbulb text-indigo-400 mt-0.5"></i>
+                    <p class="leading-relaxed">Tap the <strong>×</strong> on any name to remove them. Removing someone will also remove their expenses.</p>
+                </div>
+            </div>
+
+            <!-- RIGHT: Add Expense -->
+            <div class="lg:col-span-3 space-y-4">
+                <section class="card p-5" aria-label="Add an expense">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2 mb-4">
+                        <i class="fas fa-plus-circle text-emerald-500 text-sm"></i> Add Expense
+                    </h2>
+
+                    <!-- Form row 1: Description + Amount + Paid by -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                        <div>
+                            <label class="text-xs font-medium text-slate-500 mb-1 block">Description</label>
+                            <input id="exp-desc" type="text" placeholder="e.g. Pizza, Uber, Tickets" 
+                                   class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 transition" maxlength="40">
+                        </div>
+                        <div>
+                            <label class="text-xs font-medium text-slate-500 mb-1 block">Amount (₹)</label>
+                            <input id="exp-amount" type="number" min="1" step="1" placeholder="0" 
+                                   class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 transition">
+                        </div>
+                        <div>
+                            <label class="text-xs font-medium text-slate-500 mb-1 block">Paid by</label>
+                            <select id="exp-paidby" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300 transition">
+                                <option value="">— select —</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Split type toggles -->
+                    <div class="mb-4">
+                        <label class="text-xs font-medium text-slate-500 mb-2 block">Split type</label>
+                        <div class="flex gap-2" id="split-toggles">
+                            <button data-split="equal" class="toggle-btn active"><i class="fas fa-equals mr-1 text-xs"></i> Equal</button>
+                            <button data-split="percentage" class="toggle-btn"><i class="fas fa-percent mr-1 text-xs"></i> Percentage</button>
+                            <button data-split="exact" class="toggle-btn"><i class="fas fa-cog mr-1 text-xs"></i> Exact</button>
+                        </div>
+                    </div>
+
+                    <!-- Participants selection for this expense -->
+                    <div class="mb-3">
+                        <label class="text-xs font-medium text-slate-500 mb-2 block">Split among</label>
+                        <div id="exp-participants-select" class="flex flex-wrap gap-2">
+                            <!-- rendered from JS -->
+                        </div>
+                    </div>
+
+                    <!-- Split inputs area -->
+                    <div id="split-inputs-area" class="mb-4 max-h-52 overflow-y-auto space-y-2 pr-1">
+                        <!-- rendered from JS -->
+                    </div>
+
+                    <!-- Validation message -->
+                    <div id="split-validation" class="text-xs text-rose-600 mb-3 hidden"></div>
+
+                    <!-- Submit -->
+                    <button id="add-expense-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl py-3 text-sm font-semibold transition active:scale-[0.98] flex items-center justify-center gap-2 shadow-sm">
+                        <i class="fas fa-check"></i> Add Expense
+                    </button>
+                </section>
+            </div>
+        </div>
+
+        <!-- ===== EXPENSES LIST ===== -->
+        <section class="card p-5" aria-label="Expenses list">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fas fa-receipt text-indigo-500 text-sm"></i> Expenses
+                </h2>
+                <span id="expenses-count-badge" class="text-xs font-medium text-slate-400 bg-slate-100 px-2.5 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="expenses-list" class="space-y-2 scroll-fade">
+                <!-- rendered from JS -->
+            </div>
+            <div id="expenses-empty" class="text-center py-10 text-slate-400 text-sm hidden">
+                <i class="fas fa-receipt text-2xl mb-2 block text-slate-300"></i>
+                No expenses yet. Add your first one above!
+            </div>
+        </section>
+
+        <!-- ===== BALANCES + SETTLEMENTS ===== -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            <!-- Balances -->
+            <section class="card p-5" aria-label="Net balances">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2 mb-4">
+                    <i class="fas fa-scale-balanced text-indigo-500 text-sm"></i> Net Balances
+                </h2>
+                <div id="balances-list" class="space-y-2">
+                    <!-- rendered from JS -->
+                </div>
+                <div id="balances-empty" class="text-center py-8 text-slate-400 text-sm hidden">
+                    <i class="fas fa-coins text-2xl mb-2 block text-slate-300"></i>
+                    No balances yet.
+                </div>
+            </section>
+
+            <!-- Settlements -->
+            <section class="card p-5" aria-label="Settlements">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2 mb-1">
+                    <i class="fas fa-arrows-spin text-indigo-500 text-sm"></i> Settle Up
+                </h2>
+                <p class="text-xs text-slate-400 mb-4">Optimized transfers to settle everyone with the fewest payments.</p>
+                <div id="settlements-list" class="space-y-2">
+                    <!-- rendered from JS -->
+                </div>
+                <div id="settlements-empty" class="text-center py-8 text-slate-400 text-sm hidden">
+                    <i class="fas fa-handshake text-2xl mb-2 block text-slate-300"></i>
+                    Everyone's settled! 🎉
+                </div>
+                <div id="settlements-cta" class="text-center py-8 text-slate-400 text-sm hidden">
+                    <i class="fas fa-plus-circle text-2xl mb-2 block text-slate-300"></i>
+                    Add expenses to see settlements.
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== SHARE SUMMARY ===== -->
+        <section class="card p-5" aria-label="Share summary">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fas fa-share-nodes text-indigo-500 text-sm"></i> Share Summary
+                </h2>
+                <div class="flex gap-2">
+                    <button id="share-whatsapp-btn" class="bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl px-4 py-2 text-sm font-medium transition active:scale-95 flex items-center gap-1.5">
+                        <i class="fab fa-whatsapp"></i> WhatsApp
+                    </button>
+                    <button id="share-copy-btn" class="bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl px-4 py-2 text-sm font-medium transition active:scale-95 flex items-center gap-1.5">
+                        <i class="fas fa-copy"></i> Copy
+                    </button>
+                </div>
+            </div>
+            <div id="share-summary-content" class="summary-card text-slate-700 text-sm">
+                Add some expenses first, then come back here for a neat summary! 📋
+            </div>
+            <div class="flex items-center gap-2 mt-3 text-xs text-slate-400">
+                <i class="fas fa-info-circle"></i>
+                <span>Copy or share directly to WhatsApp — perfect for group chats 📱</span>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="max-w-5xl mx-auto px-4 py-6 text-center text-xs text-slate-400 border-t border-slate-200/60 mt-2">
+        <p>Made with <i class="fas fa-heart text-rose-400"></i> for college crews · SplitEase &mdash; settle up in seconds</p>
+    </footer>
+
+    <!-- ===== TOAST ===== -->
+    <div id="toast" class="toast">Copied!</div>
+
+    <!-- ===== JAVASCRIPT ===== -->
+    <script>
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 1. DATA LAYER
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        const state = {
+            participants: [],
+            expenses: [],
+            nextId: 1,
+            splitType: 'equal',
+        };
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 2. COMPUTED / HELPERS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function getExpensePaidBy(expense) {
+            return expense.paidBy;
+        }
+
+        function getParticipantNames() {
+            return state.participants.map(p => p.name);
+        }
+
+        function getParticipant(name) {
+            return state.participants.find(p => p.name === name);
+        }
+
+        function isParticipant(name) {
+            return state.participants.some(p => p.name === name);
+        }
+
+        function computeNetBalances() {
+            const balances = {};
+            state.participants.forEach(p => { balances[p.name] = 0; });
+
+            state.expenses.forEach(exp => {
+                // Payer gets credit for the full amount
+                balances[exp.paidBy] = (balances[exp.paidBy] || 0) + exp.amount;
+                // Each participant owes their split
+                Object.entries(exp.splits).forEach(([person, share]) => {
+                    balances[person] = (balances[person] || 0) - share;
+                });
+            });
+
+            return balances;
+        }
+
+        /**
+         * Greedy debt simplification.
+         * Returns array of { from, to, amount }
+         */
+        function computeSettlements() {
+            const balances = computeNetBalances();
+            const debtors = [];
+            const creditors = [];
+
+            Object.entries(balances).forEach(([person, bal]) => {
+                const rounded = Math.round(bal * 100) / 100;
+                if (rounded < -0.01) debtors.push({ person, amount: -rounded });
+                else if (rounded > 0.01) creditors.push({ person, amount: rounded });
+            });
+
+            // Sort: most debt first, most credit first
+            debtors.sort((a, b) => b.amount - a.amount);
+            creditors.sort((a, b) => b.amount - a.amount);
+
+            const transactions = [];
+            let i = 0, j = 0;
+            while (i < debtors.length && j < creditors.length) {
+                const amt = Math.min(debtors[i].amount, creditors[j].amount);
+                const roundedAmt = Math.round(amt * 100) / 100;
+                if (roundedAmt > 0.01) {
+                    transactions.push({
+                        from: debtors[i].person,
+                        to: creditors[j].person,
+                        amount: roundedAmt,
+                    });
+                }
+                debtors[i].amount -= roundedAmt;
+                creditors[j].amount -= roundedAmt;
+                if (debtors[i].amount < 0.01) i++;
+                if (creditors[j].amount < 0.01) j++;
+            }
+
+            return transactions;
+        }
+
+        function formatCurrency(amount) {
+            return '₹' + Math.round(amount).toLocaleString('en-IN');
+        }
+
+        function generateSummaryText() {
+            if (state.expenses.length === 0) return 'No expenses yet.';
+
+            const lines = [];
+            lines.push('💰  SplitEase Summary');
+            lines.push('━'.repeat(28));
+            lines.push('');
+
+            // Participants
+            const names = state.participants.map(p => p.name);
+            lines.push('👥  ' + names.join(', '));
+            lines.push('');
+
+            // Expenses
+            lines.push('📋  Expenses:');
+            state.expenses.forEach(exp => {
+                const splitLabel = exp.splitType === 'equal' ? 'equal' : exp.splitType === 'percentage' ? 'percent' : 'exact';
+                lines.push('   • ' + exp.description + ': ' + formatCurrency(exp.amount) + ' (paid by ' + exp.paidBy + ', ' + splitLabel + ')');
+            });
+            lines.push('');
+
+            // Balances
+            const balances = computeNetBalances();
+            lines.push('📊  Balances:');
+            Object.entries(balances).forEach(([person, bal]) => {
+                const rounded = Math.round(bal * 100) / 100;
+                if (Math.abs(rounded) > 0.01) {
+                    const sign = rounded > 0 ? '+' : '';
+                    lines.push('   ' + person + ': ' + sign + formatCurrency(rounded));
+                } else {
+                    lines.push('   ' + person + ': ' + formatCurrency(0) + ' (settled)');
+                }
+            });
+            lines.push('');
+
+            // Settlements
+            const settlements = computeSettlements();
+            if (settlements.length > 0) {
+                lines.push('🔄  Settlements:');
+                settlements.forEach(s => {
+                    lines.push('   • ' + s.from + ' → ' + s.to + ' : ' + formatCurrency(s.amount));
+                });
+                lines.push('');
+            } else {
+                lines.push('✅  All settled up! 🎉');
+                lines.push('');
+            }
+
+            lines.push('━'.repeat(28));
+            lines.push('Made with SplitEase ✦ settle up in seconds');
+
+            return lines.join('\n');
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 3. RENDER FUNCTIONS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        const COLORS = [
+            'bg-indigo-100 text-indigo-700',
+            'bg-emerald-100 text-emerald-700',
+            'bg-amber-100 text-amber-700',
+            'bg-rose-100 text-rose-700',
+            'bg-cyan-100 text-cyan-700',
+            'bg-violet-100 text-violet-700',
+            'bg-teal-100 text-teal-700',
+            'bg-orange-100 text-orange-700',
+            'bg-pink-100 text-pink-700',
+            'bg-lime-100 text-lime-700',
+        ];
+
+        function getColorForPerson(name) {
+            const idx = state.participants.findIndex(p => p.name === name);
+            return COLORS[Math.abs(idx) % COLORS.length];
+        }
+
+        function renderPeople() {
+            const container = document.getElementById('people-list');
+            if (state.participants.length === 0) {
+                container.innerHTML = '<span class="text-sm text-slate-300 italic">No one yet. Add some friends!</span>';
+                document.getElementById('people-count').textContent = '0';
+                document.getElementById('participant-count-header').textContent = '0';
+                document.getElementById('people-hint').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('people-hint').classList.add('hidden');
+            const html = state.participants.map((p, idx) => {
+                const color = COLORS[idx % COLORS.length];
+                return `<span class="chip ${color}">
+                            <i class="fas fa-user text-xs"></i> ${p.name}
+                            <i class="fas fa-times-circle chip-remove" data-action="remove-person" data-name="${p.name}"></i>
+                        </span>`;
+            }).join('');
+            container.innerHTML = html;
+            document.getElementById('people-count').textContent = state.participants.length;
+            document.getElementById('participant-count-header').textContent = state.participants.length;
+        }
+
+        function renderExpenseParticipantsSelect() {
+            const container = document.getElementById('exp-participants-select');
+            if (state.participants.length === 0) {
+                container.innerHTML = '<span class="text-sm text-slate-300 italic">Add people first</span>';
+                return;
+            }
+            // Default: all selected
+            const html = state.participants.map(p => {
+                return `<label class="chip cursor-pointer select-none hover:border-indigo-300 transition border ${p.selected ? 'active border-indigo-300' : 'border-slate-200'}" data-action="toggle-exp-participant" data-name="${p.name}">
+                            <input type="checkbox" class="hidden" ${p.selected ? 'checked' : ''} data-name="${p.name}">
+                            ${p.name}
+                        </label>`;
+            }).join('');
+            container.innerHTML = html;
+        }
+
+        function renderSplitInputs() {
+            const area = document.getElementById('split-inputs-area');
+            const type = state.splitType;
+            const selectedNames = state.participants.filter(p => p.selected).map(p => p.name);
+            const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
+
+            if (selectedNames.length === 0) {
+                area.innerHTML = '<p class="text-xs text-slate-400 italic py-2">Select at least one person to split with.</p>';
+                return;
+            }
+
+            const count = selectedNames.length;
+            let html = '';
+
+            if (type === 'equal') {
+                const perPerson = count > 0 ? amount / count : 0;
+                html = selectedNames.map(name => {
+                    const color = getColorForPerson(name);
+                    return `<div class="flex items-center gap-3 py-1.5 px-2 rounded-lg bg-slate-50">
+                                <span class="chip ${color} text-xs font-medium px-3 py-1">${name}</span>
+                                <span class="text-sm font-semibold text-slate-700">${formatCurrency(perPerson)}</span>
+                                <span class="text-xs text-slate-400 ml-auto">equal share</span>
+                            </div>`;
+                }).join('');
+            } else if (type === 'percentage') {
+                const equalPct = count > 0 ? Math.round(10000 / count) / 100 : 0;
+                html = selectedNames.map(name => {
+                    const color = getColorForPerson(name);
+                    return `<div class="flex items-center gap-3 py-1.5 px-2 rounded-lg bg-slate-50">
+                                <span class="chip ${color} text-xs font-medium px-3 py-1 w-28 truncate">${name}</span>
+                                <input type="number" min="0" max="100" step="0.1" 
+                                       class="split-input w-20 text-center font-medium" 
+                                       data-split-person="${name}" value="${equalPct}" placeholder="%">
+                                <span class="text-xs text-slate-400 w-8">%</span>
+                            </div>`;
+                }).join('');
+            } else if (type === 'exact') {
+                const equalAmt = count > 0 ? Math.round(amount / count) : 0;
+                html = selectedNames.map(name => {
+                    const color = getColorForPerson(name);
+                    return `<div class="flex items-center gap-3 py-1.5 px-2 rounded-lg bg-slate-50">
+                                <span class="chip ${color} text-xs font-medium px-3 py-1 w-28 truncate">${name}</span>
+                                <span class="text-xs text-slate-400">₹</span>
+                                <input type="number" min="0" step="1" 
+                                       class="split-input w-24 text-center font-medium" 
+                                       data-split-person="${name}" value="${equalAmt}" placeholder="0">
+                            </div>`;
+                }).join('');
+            }
+
+            area.innerHTML = html;
+            document.getElementById('split-validation').classList.add('hidden');
+        }
+
+        function renderExpenses() {
+            const container = document.getElementById('expenses-list');
+            const empty = document.getElementById('expenses-empty');
+            const badge = document.getElementById('expenses-count-badge');
+
+            badge.textContent = state.expenses.length;
+            document.getElementById('expense-count-header').textContent = state.expenses.length;
+
+            if (state.expenses.length === 0) {
+                container.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            const html = state.expenses.map(exp => {
+                const color = getColorForPerson(exp.paidBy);
+                const splitBadge = exp.splitType === 'equal' ? 'badge-equal' : exp.splitType === 'percentage' ? 'badge-percent' : 'badge-exact';
+                const splitLabel = exp.splitType === 'equal' ? 'Equal' : exp.splitType === 'percentage' ? '% Split' : 'Exact';
+                const participantsStr = Object.keys(exp.splits).join(', ');
+
+                return `<div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 hover:bg-slate-100/60 transition border border-slate-100 fade-in">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 mb-0.5">
+                                    <span class="font-semibold text-slate-800 text-sm truncate">${exp.description}</span>
+                                    <span class="badge ${splitBadge}">${splitLabel}</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-xs text-slate-400">
+                                    <span class="chip ${color} text-xs px-2 py-0.5">${exp.paidBy}</span>
+                                    <span>paid</span>
+                                    <span class="font-medium text-slate-600">${formatCurrency(exp.amount)}</span>
+                                </div>
+                                <div class="text-xs text-slate-400 mt-1 truncate">
+                                    <i class="fas fa-users text-slate-300 mr-1"></i> ${participantsStr}
+                                </div>
+                            </div>
+                            <button class="text-slate-300 hover:text-rose-500 transition p-1" data-action="delete-expense" data-id="${exp.id}" aria-label="Delete expense">
+                                <i class="fas fa-trash-can text-xs"></i>
+                            </button>
+                        </div>`;
+            }).join('');
+            container.innerHTML = html;
+        }
+
+        function renderBalances() {
+            const container = document.getElementById('balances-list');
+            const empty = document.getElementById('balances-empty');
+
+            if (state.participants.length === 0 || state.expenses.length === 0) {
+                container.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            const balances = computeNetBalances();
+            const html = state.participants.map(p => {
+                const bal = Math.round((balances[p.name] || 0) * 100) / 100;
+                const color = getColorForPerson(p.name);
+                let balStr, balClass, icon;
+                if (Math.abs(bal) < 0.01) {
+                    balStr = formatCurrency(0);
+                    balClass = 'text-slate-400';
+                    icon = 'fa-circle-check text-slate-300';
+                } else if (bal > 0) {
+                    balStr = '+' + formatCurrency(bal);
+                    balClass = 'balance-pos';
+                    icon = 'fa-arrow-up text-emerald-400';
+                } else {
+                    balStr = formatCurrency(Math.abs(bal));
+                    balClass = 'balance-neg';
+                    icon = 'fa-arrow-down text-rose-400';
+                }
+                return `<div class="flex items-center justify-between py-2 px-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="chip ${color} text-xs font-medium px-3 py-1">${p.name}</span>
+                                <i class="fas ${icon} text-xs"></i>
+                            </div>
+                            <span class="font-semibold text-sm ${balClass}">${balStr}</span>
+                        </div>`;
+            }).join('');
+            container.innerHTML = html;
+        }
+
+        function renderSettlements() {
+            const container = document.getElementById('settlements-list');
+            const empty = document.getElementById('settlements-empty');
+            const cta = document.getElementById('settlements-cta');
+
+            if (state.participants.length < 2) {
+                container.innerHTML = '';
+                empty.classList.add('hidden');
+                cta.classList.remove('hidden');
+                cta.innerHTML = '<i class="fas fa-user-plus text-2xl mb-2 block text-slate-300"></i> Add at least 2 people to start.';
+                return;
+            }
+
+            if (state.expenses.length === 0) {
+                container.innerHTML = '';
+                empty.classList.add('hidden');
+                cta.classList.remove('hidden');
+                cta.innerHTML = '<i class="fas fa-plus-circle text-2xl mb-2 block text-slate-300"></i> Add expenses to see settlements.';
+                return;
+            }
+
+            cta.classList.add('hidden');
+
+            const settlements = computeSettlements();
+
+            if (settlements.length === 0) {
+                container.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            const html = settlements.map(s => {
+                const fromColor = getColorForPerson(s.from);
+                const toColor = getColorForPerson(s.to);
+                return `<div class="flex items-center justify-between py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-100 slide-up">
+                            <div class="flex items-center gap-2 text-sm">
+                                <span class="chip ${fromColor} text-xs font-medium px-3 py-1">${s.from}</span>
+                                <i class="fas fa-arrow-right text-slate-400 text-xs"></i>
+                                <span class="chip ${toColor} text-xs font-medium px-3 py-1">${s.to}</span>
+                            </div>
+                            <span class="font-bold text-sm text-indigo-600">${formatCurrency(s.amount)}</span>
+                        </div>`;
+            }).join('');
+            container.innerHTML = html;
+        }
+
+        function renderShareSummary() {
+            const container = document.getElementById('share-summary-content');
+            container.textContent = generateSummaryText();
+        }
+
+        function renderAll() {
+            renderPeople();
+            renderExpenseParticipantsSelect();
+            renderSplitInputs();
+            renderExpenses();
+            renderBalances();
+            renderSettlements();
+            renderShareSummary();
+
+            // Also update the paid-by dropdown
+            const select = document.getElementById('exp-paidby');
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">— select —</option>' +
+                state.participants.map(p => 
+                    `<option value="${p.name}" ${p.name === currentVal ? 'selected' : ''}>${p.name}</option>`
+                ).join('');
+            // If the previously selected person was removed, reset
+            if (currentVal && !state.participants.some(p => p.name === currentVal)) {
+                select.value = '';
+            }
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 4. STATE MUTATIONS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function addPerson(name) {
+            const trimmed = name.trim();
+            if (!trimmed) return { ok: false, msg: 'Enter a name.' };
+            if (trimmed.length > 24) return { ok: false, msg: 'Name too long (max 24 chars).' };
+            if (state.participants.some(p => p.name.toLowerCase() === trimmed.toLowerCase())) {
+                return { ok: false, msg: 'That name already exists.' };
+            }
+            state.participants.push({ name: trimmed, selected: true });
+            renderAll();
+            return { ok: true };
+        }
+
+        function removePerson(name) {
+            state.participants = state.participants.filter(p => p.name !== name);
+            // Remove expenses where this person paid or was included
+            state.expenses = state.expenses.filter(exp => {
+                if (exp.paidBy === name) return false;
+                // Keep only if the person isn't in splits
+                return !Object.keys(exp.splits).includes(name);
+            });
+            // Also update splits in remaining expenses to remove this person
+            state.expenses.forEach(exp => {
+                if (exp.splits[name]) {
+                    delete exp.splits[name];
+                }
+            });
+            renderAll();
+        }
+
+        function toggleExpenseParticipant(name) {
+            const p = state.participants.find(p => p.name === name);
+            if (p) p.selected = !p.selected;
+            // Ensure at least one selected
+            if (state.participants.filter(p => p.selected).length === 0) {
+                p.selected = true;
+            }
+            renderAll();
+        }
+
+        function setSplitType(type) {
+            state.splitType = type;
+            // Update toggle buttons
+            document.querySelectorAll('#split-toggles .toggle-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.split === type);
+            });
+            renderSplitInputs();
+            // Re-validate
+            validateSplitInputs();
+        }
+
+        function addExpense() {
+            const desc = document.getElementById('exp-desc').value.trim();
+            const amount = parseFloat(document.getElementById('exp-amount').value);
+            const paidBy = document.getElementById('exp-paidby').value;
+            const selectedNames = state.participants.filter(p => p.selected).map(p => p.name);
+
+            // Validation
+            if (!desc) return showToast('Please enter a description.', 'error');
+            if (!amount || amount <= 0) return showToast('Please enter a valid amount.', 'error');
+            if (!paidBy) return showToast('Select who paid.', 'error');
+            if (selectedNames.length < 1) return showToast('Select at least one person to split with.', 'error');
+
+            const type = state.splitType;
+            let splits = {};
+
+            if (type === 'equal') {
+                const perPerson = amount / selectedNames.length;
+                selectedNames.forEach(name => { splits[name] = perPerson; });
+            } else if (type === 'percentage') {
+                let totalPct = 0;
+                const inputs = document.querySelectorAll('[data-split-person]');
+                inputs.forEach(inp => {
+                    const val = parseFloat(inp.value) || 0;
+                    totalPct += val;
+                    splits[inp.dataset.splitPerson] = amount * val / 100;
+                });
+                if (Math.abs(totalPct - 100) > 0.5) {
+                    return showToast('Percentages must sum to 100% (currently ' + Math.round(totalPct * 100) / 100 + '%).', 'error');
+                }
+            } else if (type === 'exact') {
+                let totalSplit = 0;
+                const inputs = document.querySelectorAll('[data-split-person]');
+                inputs.forEach(inp => {
+                    const val = parseFloat(inp.value) || 0;
+                    totalSplit += val;
+                    splits[inp.dataset.splitPerson] = val;
+                });
+                if (Math.abs(totalSplit - amount) > 0.5) {
+                    return showToast('Exact amounts must sum to ₹' + Math.round(amount) + ' (currently ₹' + Math.round(totalSplit) + ').', 'error');
+                }
+            }
+
+            // Validate all splits are non-negative
+            for (const [name, val] of Object.entries(splits)) {
+                if (val < 0) return showToast('Split amounts cannot be negative.', 'error');
+            }
+
+            state.expenses.push({
+                id: state.nextId++,
+                description: desc,
+                amount: Math.round(amount * 100) / 100,
+                paidBy,
+                splitType: type,
+                splits: Object.fromEntries(Object.entries(splits).map(([k, v]) => [k, Math.round(v * 100) / 100])),
+            });
+
+            // Reset form
+            document.getElementById('exp-desc').value = '';
+            document.getElementById('exp-amount').value = '';
+            document.getElementById('exp-paidby').value = '';
+            // Reset split inputs
+            renderAll();
+            showToast('✅ Expense added!', 'success');
+        }
+
+        function deleteExpense(id) {
+            state.expenses = state.expenses.filter(e => e.id !== id);
+            renderAll();
+            showToast('Expense removed.', 'info');
+        }
+
+        function validateSplitInputs() {
+            const type = state.splitType;
+            const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
+            const validationEl = document.getElementById('split-validation');
+            validationEl.classList.add('hidden');
+
+            if (type === 'percentage') {
+                const inputs = document.querySelectorAll('[data-split-person]');
+                let total = 0;
+                inputs.forEach(inp => { total += parseFloat(inp.value) || 0; });
+                const remaining = Math.round((100 - total) * 100) / 100;
+                if (Math.abs(remaining) > 0.5) {
+                    validationEl.textContent = 'Percentages sum to ' + Math.round(total * 100) / 100 + '%. Need ' + remaining.toFixed(1) + '% more.';
+                    validationEl.classList.remove('hidden');
+                }
+            } else if (type === 'exact') {
+                const inputs = document.querySelectorAll('[data-split-person]');
+                let total = 0;
+                inputs.forEach(inp => { total += parseFloat(inp.value) || 0; });
+                const remaining = Math.round((amount - total) * 100) / 100;
+                if (Math.abs(remaining) > 0.5) {
+                    validationEl.textContent = 'Splits sum to ₹' + Math.round(total) + '. Need ₹' + Math.round(remaining) + ' more.';
+                    validationEl.classList.remove('hidden');
+                }
+            }
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 5. TOAST / NOTIFICATIONS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        let toastTimeout = null;
+
+        function showToast(msg, type) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = 'toast';
+            if (type === 'error') el.style.background = '#dc2626';
+            else if (type === 'success') el.style.background = '#059669';
+            else el.style.background = '#1e293b';
+            el.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { el.classList.remove('show'); }, 3000);
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 6. EVENT DELEGATION
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        document.addEventListener('click', function(e) {
+            // Remove person
+            const removeBtn = e.target.closest('[data-action="remove-person"]');
+            if (removeBtn) {
+                e.preventDefault();
+                const name = removeBtn.dataset.name;
+                if (state.participants.length <= 2) {
+                    showToast('Need at least 2 people to split.', 'error');
+                    return;
+                }
+                removePerson(name);
+                return;
+            }
+
+            // Toggle expense participant
+            const toggleChip = e.target.closest('[data-action="toggle-exp-participant"]');
+            if (toggleChip) {
+                e.preventDefault();
+                const name = toggleChip.dataset.name;
+                toggleExpenseParticipant(name);
+                return;
+            }
+
+            // Split type toggle
+            const splitBtn = e.target.closest('[data-split]');
+            if (splitBtn) {
+                e.preventDefault();
+                setSplitType(splitBtn.dataset.split);
+                return;
+            }
+
+            // Add person button
+            if (e.target.closest('#add-person-btn')) {
+                e.preventDefault();
+                const input = document.getElementById('new-person-input');
+                const result = addPerson(input.value);
+                if (!result.ok) showToast(result.msg, 'error');
+                input.value = '';
+                input.focus();
+                return;
+            }
+
+            // Add expense button
+            if (e.target.closest('#add-expense-btn')) {
+                e.preventDefault();
+                addExpense();
+                return;
+            }
+
+            // Delete expense
+            const deleteBtn = e.target.closest('[data-action="delete-expense"]');
+            if (deleteBtn) {
+                e.preventDefault();
+                const id = parseInt(deleteBtn.dataset.id);
+                deleteExpense(id);
+                return;
+            }
+
+            // Share: Copy
+            if (e.target.closest('#share-copy-btn')) {
+                e.preventDefault();
+                const text = generateSummaryText();
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('📋 Copied to clipboard!', 'success');
+                }).catch(() => {
+                    // Fallback
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    showToast('📋 Copied!', 'success');
+                });
+                return;
+            }
+
+            // Share: WhatsApp
+            if (e.target.closest('#share-whatsapp-btn')) {
+                e.preventDefault();
+                const text = generateSummaryText();
+                const encoded = encodeURIComponent(text);
+                const url = 'https://wa.me/?text=' + encoded;
+                window.open(url, '_blank');
+                return;
+            }
+
+            // Smooth scroll for any internal links (none in this app, but kept for pattern)
+            const link = e.target.closest('a[href^="#"]');
+            if (link) {
+                e.preventDefault();
+                const target = document.querySelector(link.getAttribute('href'));
+                if (target) target.scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 7. INPUT EVENT VALIDATION (live split validation)
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        document.addEventListener('input', function(e) {
+            // Split inputs live validation
+            if (e.target.matches('[data-split-person]')) {
+                validateSplitInputs();
+                return;
+            }
+
+            // Amount field → re-render split preview for equal
+            if (e.target.id === 'exp-amount') {
+                if (state.splitType === 'equal') renderSplitInputs();
+                else if (state.splitType === 'exact') {
+                    // Re-render exact inputs with updated total
+                    renderSplitInputs();
+                }
+                return;
+            }
+        });
+
+        // Also handle pressing Enter in the add-person input
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.target.id === 'new-person-input') {
+                e.preventDefault();
+                document.getElementById('add-person-btn').click();
+            }
+        });
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 8. MOUNT / INIT
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function init() {
+            // Pre-populate with sample data for a great first experience
+            const sampleNames = ['Riya', 'Arjun', 'Priya', 'Kabir'];
+            sampleNames.forEach(name => {
+                state.participants.push({ name, selected: true });
+            });
+
+            // Sample expenses
+            state.expenses.push({
+                id: state.nextId++,
+                description: 'Pizza Night 🍕',
+                amount: 2400,
+                paidBy: 'Riya',
+                splitType: 'equal',
+                splits: { Riya: 600, Arjun: 600, Priya: 600, Kabir: 600 },
+            });
+            state.expenses.push({
+                id: state.nextId++,
+                description: 'Uber to Venue 🚗',
+                amount: 880,
+                paidBy: 'Arjun',
+                splitType: 'equal',
+                splits: { Riya: 293.33, Arjun: 293.33, Priya: 293.34 },
+            });
+            state.expenses.push({
+                id: state.nextId++,
+                description: 'Snacks & Chai ☕',
+                amount: 640,
+                paidBy: 'Priya',
+                splitType: 'equal',
+                splits: { Riya: 160, Arjun: 160, Priya: 160, Kabir: 160 },
+            });
+
+            // Mark all participants selected by default
+            state.participants.forEach(p => p.selected = true);
+
+            renderAll();
+
+            // Set default split toggle active
+            document.querySelectorAll('#split-toggles .toggle-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.split === 'equal');
+            });
+
+            // Show hint if needed
+            if (state.participants.length === 0) {
+                document.getElementById('people-hint').classList.remove('hidden');
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
