@@ -68,7 +68,7 @@ Add your application screenshots here.
 
 **Your Name**
 
-GitHub: @aryajoshicg
+GitHub: @aryajoshicg[https://github.com/aryajoshicg]
 
 ---
 
